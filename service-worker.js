@@ -25,8 +25,8 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_APP)
       .then((c) => Promise.all(CASCA.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
-      
-  ).then(() => self.skipWaiting());
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
