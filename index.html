@@ -3532,7 +3532,10 @@ function apreciaDesemp(x){
  if(x.fal)texto+=' Registou '+x.fal+' falta(s) a avaliações neste período.';
  if(nivel==='insuficiente')texto+=' Recomenda-se um plano de apoio pedagógico e a monitorização da evolução.';
  else if(nivel==='excelente')texto+=' Recomenda-se a continuidade do empenho e a realização de actividades de aprofundamento.';
- texto+=gpjObsTextoAluno(x.a&&x.a.id);\n return texto;\n}\nfunction relDesempHTML(o){const r={ini:o.ini,fim:o.fim},rp=intervaloAnt(o.tipo,o.ini),tn=o.tipo==='mensal'?'mensal':'semanal';let out=PAUTA_CSS,tem=false;
+ texto+=gpjObsTextoAluno(x.a&&x.a.id);
+ return texto;
+}
+function relDesempHTML(o){const r={ini:o.ini,fim:o.fim},rp=intervaloAnt(o.tipo,o.ini),tn=o.tipo==='mensal'?'mensal':'semanal';let out=PAUTA_CSS,tem=false;
 const cab=(tit,t,quebra)=>'<div class="pauta-mes"'+(quebra?' style="page-break-before:always;margin-top:26px"':'')+'><header class="pm-head"><div><h1>Gabinete do Professor Júlio V50</h1><p>'+tit+'</p></div><div class="pm-meta"><b>Turma:</b> '+esc(t.nome)+'<br><b>Disciplina:</b> '+esc(o.disc||'Todas')+'<br><b>Período:</b> '+esc(rotuloRel(o.tipo,r))+'<br><b>Data de geração:</b> '+new Date().toLocaleDateString('pt-PT')+'</div></header>';
 db.turmas.filter(t=>!o.tid||t.id===o.tid).forEach((t,ti)=>{const al=db.alunos.filter(a=>a.turma===t.id),dados=al.map(a=>{const ns=notasAl(a.id,r,o.disc).sort((x,y)=>x.data.localeCompare(y.data)),m=mediaDaLista(ns),mp=mediaDaLista(notasAl(a.id,rp,o.disc));return {a,ns,m,mp,d:(m!==null&&mp!==null)?m-mp:null,fal:faltasAl(a.id,r,o.disc)}}),rank=dados.filter(x=>x.m!==null).sort((x,y)=>y.m-x.m||x.a.nome.localeCompare(y.a.nome,'pt')),todas=dados.flatMap(x=>x.ns);if(!todas.length)return;tem=true;
 const mT=mediaDaLista(todas),mTp=mediaDaLista(dados.flatMap(x=>notasAl(x.a.id,rp,o.disc))),dT=(mT!==null&&mTp!==null)?mT-mTp:null,sobe=rank.filter(x=>x.d!==null&&x.d>=0.5).length,desce=rank.filter(x=>x.d!==null&&x.d<=-0.5).length,comp=rank.filter(x=>x.d!==null).sort((x,y)=>y.d-x.d),cm=comp.length&&comp[0].d>0?comp[0]:null,cd=comp.length&&comp[comp.length-1].d<0?comp[comp.length-1]:null;
