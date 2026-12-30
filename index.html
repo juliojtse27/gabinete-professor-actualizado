@@ -3176,11 +3176,12 @@ function verificarQualidadeDados(){
 renderAll();carregarDefinicoes();desenharGraficoMedias();if(!document.getElementById('notaData').value)document.getElementById('notaData').value=new Date().toISOString().slice(0,10);
 
 let gpDeferredInstallPrompt=null;
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();gpDeferredInstallPrompt=e;});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{executarPontosAutomaticos();verificarAlertaFimMes()}catch(e){}}});
-function gpOcultarInstalacaoSeJaInstalada(){const b=document.getElementById('gpInstallButton');if(b&&((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true))b.hidden=true;}
-window.addEventListener('appinstalled',function(){gpDeferredInstallPrompt=null;const b=document.getElementById('gpInstallButton');if(b)b.hidden=true;});
-(function(){const b=document.getElementById('gpInstallButton');if(!b)return;gpOcultarInstalacaoSeJaInstalada();b.addEventListener('click',async function(){if(gpDeferredInstallPrompt){gpDeferredInstallPrompt.prompt();try{const result=await gpDeferredInstallPrompt.userChoice;if(result&&result.outcome==='accepted')b.hidden=true;}catch(e){}gpDeferredInstallPrompt=null;return;}if((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true){b.hidden=true;return;}if(/iphone|ipad|ipod/i.test(navigator.userAgent)){alert('No iPhone: abra esta página no Safari, toque em Partilhar (quadrado com seta) e escolha “Adicionar ao ecrã principal”.');return;}alert('Para instalar o Gabinete: abra esta versão publicada num endereço HTTPS no Google Chrome. Toque nos três pontos ⋮ e escolha “Instalar aplicação” ou “Adicionar ao ecrã principal”.');});})();
+function gpEstaInstalada(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
+function gpActualizarBotaoInstalar(){const b=document.getElementById('gpInstallButton');if(!b)return;b.hidden=gpEstaInstalada()||!gpDeferredInstallPrompt;}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();gpDeferredInstallPrompt=e;gpActualizarBotaoInstalar();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{executarPontosAutomaticos();verificarAlertaFimMes()}catch(e){}gpActualizarBotaoInstalar();}});
+window.addEventListener('appinstalled',function(){gpDeferredInstallPrompt=null;gpActualizarBotaoInstalar();});
+(function(){const b=document.getElementById('gpInstallButton');if(!b)return;gpActualizarBotaoInstalar();b.addEventListener('click',async function(){if(gpEstaInstalada()){b.hidden=true;return;}if(!gpDeferredInstallPrompt)return;const pedido=gpDeferredInstallPrompt;gpDeferredInstallPrompt=null;try{pedido.prompt();await pedido.userChoice;}catch(e){}gpActualizarBotaoInstalar();});})();
 
 // Actualizações PWA: verifica ao abrir, ao voltar à aplicação e periodicamente.
 (function iniciarActualizacoesGabinete(){
