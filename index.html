@@ -8991,15 +8991,15 @@ html body.nyx .h52-idx button{background:var(--nys)!important;color:var(--nyt)!i
 
  function painelCfg(){
   var box=$('asCfg'),c=cfg();if(!box)return;
-  box.innerHTML='<b>Modo IA (opcional)</b><p class="small">Sem isto o assistente funciona offline com os seus registos. Com uma chave de um serviço de IA, responde a qualquer pergunta. A chave fica guardada só neste aparelho.</p>'
-   +'<label>Serviço</label><select id="asProv" class="field"><option value="anthropic">Anthropic (Claude)</option><option value="openai">Compatível com OpenAI</option></select>'
+  box.innerHTML='<b>Modo IA (opcional)</b><p class="small">Sem isto o assistente funciona offline com os seus registos. Com uma chave da API OpenAI, o assistente usa modelos ChatGPT. A API é um serviço separado da subscrição ChatGPT e pode ter custos próprios.</p>'
+   +'<label>Serviço</label><select id="asProv" class="field"><option value="openai">OpenAI (modelos ChatGPT)</option><option value="anthropic">Anthropic (Claude)</option></select>'
    +'<div id="asUrlBox"><label>Endereço (compatível com OpenAI)</label><input id="asUrl" class="field" placeholder="https://api.openai.com/v1/chat/completions"></div>'
    +'<label>Chave de acesso</label><input id="asKey" class="field" type="password" autocomplete="off" placeholder="sk-…">'
-   +'<label>Modelo (opcional)</label><input id="asModel" class="field" placeholder="claude-sonnet-5-5">'
+   +'<label>Modelo (opcional)</label><input id="asModel" class="field" placeholder="gpt-4o-mini (modelo OpenAI)">'
    +'<label style="display:flex;align-items:center;gap:10px;font-weight:600"><input type="checkbox" id="asAnon" class="ny-sw"> Ocultar os nomes dos alunos (envia códigos A1, A2…)</label>'
    +'<p class="small">⚠ Com o modo IA, as perguntas e um resumo dos dados (médias, faltas, agenda) são enviados ao serviço escolhido. Não partilhe a aplicação com a chave guardada.</p>'
    +'<div class="row"><button class="btn primary" id="asSave" type="button">Guardar</button><button class="btn" id="asTest" type="button">Testar ligação</button><button class="btn" id="asClear" type="button">Limpar conversa</button><button class="btn danger" id="asDel" type="button">Remover chave</button></div><p class="small" id="asMsg"></p>';
-  $('asProv').value=c.prov;$('asUrl').value=c.url;$('asKey').value=c.key;$('asModel').value=c.model;$('asAnon').checked=c.anon!==false;
+  $('asProv').value=c.prov||'openai';$('asUrl').value=c.url||'https://api.openai.com/v1/chat/completions';$('asKey').value=c.key;$('asModel').value=c.model||'gpt-4o-mini';$('asAnon').checked=c.anon!==false;
   var vis=function(){$('asUrlBox').style.display=$('asProv').value==='openai'?'block':'none'};vis();$('asProv').onchange=vis;
   var ler=function(){return{prov:$('asProv').value,url:$('asUrl').value.trim(),key:$('asKey').value.trim(),model:$('asModel').value.trim(),anon:$('asAnon').checked}};
   $('asSave').onclick=function(){setCfg(ler());$('asMsg').textContent='Guardado.';estado()};
