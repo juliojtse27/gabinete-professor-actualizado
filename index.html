@@ -3424,7 +3424,76 @@ function rotuloRel(tipo,r){if(tipo==='mensal'){const d=new Date(r.ini+'T12:00:00
 function notasAl(id,r,disc){return db.notas.filter(n=>n.aluno===id&&notaValida(n)&&n.data>=r.ini&&n.data<=r.fim&&(!disc||n.disc===disc))}
 function faltasAl(id,r,disc){return db.notas.filter(n=>n.aluno===id&&n.f&&n.data>=r.ini&&n.data<=r.fim&&(!disc||n.disc===disc)).length}
 function deltaHTML(d){if(d===null||d===undefined)return '—';const c=d>=0.05?'#15803d':d<=-0.05?'#dc2626':'#5a6b80';return '<b style="color:'+c+'">'+(d>=0.05?'▲ +'+d.toFixed(2):d<=-0.05?'▼ '+d.toFixed(2):'= 0.00')+'</b>'}
-function apreciaDesemp(x){const nivel=x.m>=9?'Desempenho excelente':x.m>=7?'Bom desempenho':x.m>=5?'Desempenho suficiente':'Desempenho abaixo do mínimo',evo=x.d===null?'Não há avaliações no período anterior para comparar.':x.d>=0.5?'Melhorou '+x.d.toFixed(2)+' valores face ao período anterior.':x.d<=-0.5?'Desceu '+Math.abs(x.d).toFixed(2)+' valores face ao período anterior; recomenda-se acompanhamento.':'Manteve-se estável face ao período anterior.';return nivel+'. '+evo+(x.fal?' Registou '+x.fal+' falta(s) a avaliações.':'')+(x.m<5?' Recomenda-se plano de apoio.':x.m>=9?' Propor desafios adicionais.':'')}
+/* Banco de observações pedagógicas — baseado no modelo fornecido.
+   As observações comportamentais só são incluídas quando registadas pelo professor;
+   o sistema não presume comportamento, participação ou pontualidade. */
+const GPJ_OBS_DESEMP={
+ excelente:[
+  'Apresenta um aproveitamento excelente, demonstrando elevado domínio dos conteúdos leccionados.',
+  'Revela excelente capacidade de compreensão, interpretação e aplicação dos conhecimentos adquiridos.',
+  'É um aluno empenhado e responsável, alcançando plenamente os objectivos de aprendizagem.',
+  'Demonstra autonomia, organização e persistência na realização das actividades escolares.',
+  'Apresenta resultados de excelência e uma evolução muito positiva no processo de aprendizagem.',
+  'Revela conhecimentos sólidos e capacidade para superar os desafios propostos.',
+  'Mantém um desempenho académico muito positivo, devendo continuar com a mesma dedicação.',
+  'Evidencia maturidade na aprendizagem e capacidade de aplicar os conhecimentos em novas situações.',
+  'Supera as expectativas, demonstrando preparação e domínio dos conteúdos avaliados.',
+  'Com o empenho demonstrado, reúne condições para continuar a alcançar resultados de excelência.'
+ ],
+ bom:[
+  'Apresenta um bom desempenho académico e uma adequada compreensão dos conteúdos leccionados.',
+  'Demonstra interesse pela aprendizagem e alcança bons resultados nas actividades propostas.',
+  'Revela responsabilidade na realização das tarefas e boa aplicação dos conhecimentos adquiridos.',
+  'Acompanha satisfatoriamente os conteúdos abordados e apresenta uma evolução positiva.',
+  'Cumpre, de forma geral, os objectivos de aprendizagem estabelecidos.',
+  'Demonstra boas capacidades e poderá alcançar resultados ainda melhores com maior dedicação.',
+  'Apresenta conhecimentos consistentes, devendo continuar a consolidar os conteúdos estudados.',
+  'Revela capacidade de compreensão e aplicação dos conhecimentos nas actividades escolares.',
+  'O desempenho é positivo; recomenda-se a manutenção dos hábitos de estudo.',
+  'Com continuidade no empenho e na participação, poderá melhorar ainda mais os seus resultados.'
+ ],
+ satisfatorio:[
+  'Apresenta um aproveitamento satisfatório, tendo alcançado os objectivos essenciais de aprendizagem.',
+  'Demonstra conhecimentos básicos dos conteúdos leccionados, embora necessite de maior consolidação.',
+  'Revela algumas dificuldades, mas consegue acompanhar, de forma geral, as actividades propostas.',
+  'Apresenta um desempenho razoável, devendo investir mais no estudo e na realização das tarefas.',
+  'Tem capacidade para melhorar os resultados através de maior empenho e dedicação.',
+  'Demonstra uma evolução gradual, embora ainda necessite de reforçar alguns conteúdos.',
+  'Participa nas actividades de aprendizagem, devendo desenvolver maior iniciativa e autonomia.',
+  'Necessita de hábitos de estudo mais regulares para melhorar o aproveitamento.',
+  'Cumpre parcialmente as expectativas, sendo importante reforçar os conhecimentos adquiridos.',
+  'Com maior atenção e dedicação, poderá alcançar resultados mais positivos.'
+ ],
+ insuficiente:[
+  'Apresenta dificuldades na compreensão e aplicação dos conteúdos leccionados, não tendo alcançado os objectivos mínimos de aprendizagem.',
+  'Revela aproveitamento insuficiente, necessitando de maior empenho e dedicação ao estudo.',
+  'Demonstra dificuldades na aquisição e consolidação dos conhecimentos essenciais da disciplina.',
+  'Deverá melhorar os hábitos de estudo e dedicar mais tempo à realização das actividades propostas.',
+  'Necessita de acompanhamento mais regular e de maior participação nas actividades de aprendizagem.',
+  'Os resultados encontram-se abaixo do esperado, sendo necessário reforçar o estudo dos conteúdos.',
+  'Revela pouca autonomia na realização das tarefas, necessitando de maior orientação e acompanhamento.',
+  'Deverá demonstrar maior responsabilidade e atenção perante as actividades escolares.',
+  'Poderá melhorar o desempenho mediante um trabalho mais regular e persistente.',
+  'É fundamental reforçar os conteúdos leccionados e adoptar métodos de estudo mais eficazes.',
+  'Necessita de maior compromisso com as actividades escolares para alcançar os objectivos de aprendizagem.',
+  'Recomenda-se acompanhamento contínuo e a realização de exercícios de recuperação e consolidação.'
+ ]
+};
+function apreciaDesemp(x){
+ const nivel=x.m>=9?'excelente':x.m>=7?'bom':x.m>=5?'satisfatorio':'insuficiente';
+ const lista=GPJ_OBS_DESEMP[nivel],id=String(x.a&&x.a.id||x.nome||'aluno');
+ let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;
+ let texto=lista[h%lista.length];
+ if(x.d!==null&&x.d!==undefined){
+  if(x.d>=0.5)texto+=' Regista uma evolução positiva de '+x.d.toFixed(2)+' valores face ao período anterior.';
+  else if(x.d<=-0.5)texto+=' Verifica-se uma descida de '+Math.abs(x.d).toFixed(2)+' valores face ao período anterior; recomenda-se reforço do acompanhamento.';
+  else texto+=' Mantém resultados estáveis face ao período anterior.';
+ }else texto+=' Ainda não existem dados do período anterior para avaliar a evolução.';
+ if(x.fal)texto+=' Registou '+x.fal+' falta(s) a avaliações neste período.';
+ if(nivel==='insuficiente')texto+=' Recomenda-se um plano de apoio pedagógico e a monitorização da evolução.';
+ else if(nivel==='excelente')texto+=' Recomenda-se a continuidade do empenho e a realização de actividades de aprofundamento.';
+ return texto;
+}
 function relDesempHTML(o){const r={ini:o.ini,fim:o.fim},rp=intervaloAnt(o.tipo,o.ini),tn=o.tipo==='mensal'?'mensal':'semanal';let out=PAUTA_CSS,tem=false;
 const cab=(tit,t,quebra)=>'<div class="pauta-mes"'+(quebra?' style="page-break-before:always;margin-top:26px"':'')+'><header class="pm-head"><div><h1>Gabinete do Professor Júlio V50</h1><p>'+tit+'</p></div><div class="pm-meta"><b>Turma:</b> '+esc(t.nome)+'<br><b>Disciplina:</b> '+esc(o.disc||'Todas')+'<br><b>Período:</b> '+esc(rotuloRel(o.tipo,r))+'<br><b>Data de geração:</b> '+new Date().toLocaleDateString('pt-PT')+'</div></header>';
 db.turmas.filter(t=>!o.tid||t.id===o.tid).forEach((t,ti)=>{const al=db.alunos.filter(a=>a.turma===t.id),dados=al.map(a=>{const ns=notasAl(a.id,r,o.disc).sort((x,y)=>x.data.localeCompare(y.data)),m=mediaDaLista(ns),mp=mediaDaLista(notasAl(a.id,rp,o.disc));return {a,ns,m,mp,d:(m!==null&&mp!==null)?m-mp:null,fal:faltasAl(a.id,r,o.disc)}}),rank=dados.filter(x=>x.m!==null).sort((x,y)=>y.m-x.m||x.a.nome.localeCompare(y.a.nome,'pt')),todas=dados.flatMap(x=>x.ns);if(!todas.length)return;tem=true;
