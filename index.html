@@ -3182,7 +3182,60 @@ function gpOcultarInstalacaoSeJaInstalada(){const b=document.getElementById('gpI
 window.addEventListener('appinstalled',function(){gpDeferredInstallPrompt=null;const b=document.getElementById('gpInstallButton');if(b)b.hidden=true;});
 (function(){const b=document.getElementById('gpInstallButton');if(!b)return;gpOcultarInstalacaoSeJaInstalada();b.addEventListener('click',async function(){if(gpDeferredInstallPrompt){gpDeferredInstallPrompt.prompt();try{const result=await gpDeferredInstallPrompt.userChoice;if(result&&result.outcome==='accepted')b.hidden=true;}catch(e){}gpDeferredInstallPrompt=null;return;}if((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true){b.hidden=true;return;}if(/iphone|ipad|ipod/i.test(navigator.userAgent)){alert('No iPhone: abra esta página no Safari, toque em Partilhar (quadrado com seta) e escolha “Adicionar ao ecrã principal”.');return;}alert('Para instalar o Gabinete: abra esta versão publicada num endereço HTTPS no Google Chrome. Toque nos três pontos ⋮ e escolha “Instalar aplicação” ou “Adicionar ao ecrã principal”.');});})();
 
-if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}
+// Actualizações PWA: verifica ao abrir, ao voltar à aplicação e periodicamente.
+(function iniciarActualizacoesGabinete(){
+  if(!('serviceWorker' in navigator) || location.protocol==='file:') return;
+  const aguardarPagina = document.readyState==='complete'
+    ? Promise.resolve()
+    : new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
+  aguardarPagina.then(async()=>{
+    try{
+      const reg=await navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'});
+      const barraId='gpj-update-banner';
+      function mostrarAviso(){
+        if(document.getElementById(barraId)) return;
+        const barra=document.createElement('div');
+        barra.id=barraId;
+        barra.setAttribute('role','status');
+        barra.style.cssText='position:fixed;z-index:999999;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:560px;margin:auto;padding:14px 16px;background:#142b4a;color:#fff;border-radius:14px;box-shadow:0 8px 30px #0004;font:500 14px/1.45 system-ui,sans-serif;display:flex;align-items:center;gap:12px;justify-content:space-between';
+        const mensagem=document.createElement('span');
+        mensagem.textContent='Está disponível uma nova versão do Gabinete do Professor Júlio.';
+        const acao=document.createElement('button');
+        acao.type='button';
+        acao.textContent='Actualizar agora';
+        acao.style.cssText='border:0;border-radius:9px;padding:10px 12px;background:#fff;color:#142b4a;font-weight:700;white-space:nowrap;cursor:pointer';
+        acao.addEventListener('click',()=>{
+          acao.disabled=true;
+          acao.textContent='A actualizar…';
+          const worker=reg.waiting;
+          if(worker) worker.postMessage('SKIP_WAITING');
+          else reg.update().catch(()=>{});
+        });
+        const fechar=document.createElement('button');
+        fechar.type='button';
+        fechar.textContent='×';
+        fechar.setAttribute('aria-label','Fechar aviso');
+        fechar.style.cssText='border:0;background:transparent;color:#fff;font-size:22px;padding:2px 5px;cursor:pointer';
+        fechar.addEventListener('click',()=>barra.remove());
+        barra.append(mensagem,acao,fechar);
+        document.body.appendChild(barra);
+      }
+      if(reg.waiting && navigator.serviceWorker.controller) mostrarAviso();
+      reg.addEventListener('updatefound',()=>{
+        const novo=reg.installing;
+        if(!novo) return;
+        novo.addEventListener('statechange',()=>{
+          if(novo.state==='installed' && navigator.serviceWorker.controller) mostrarAviso();
+        });
+      });
+      const verificar=()=>{if(navigator.onLine) reg.update().catch(()=>{});};
+      verificar();
+      window.addEventListener('online',verificar);
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') verificar();});
+      window.setInterval(verificar,45*60*1000);
+    }catch(erro){console.warn('Não foi possível verificar actualizações:',erro);}
+  });
+})();
 
 try{renderAll();executarPontosAutomaticos();verificarAlertaFimMes();}catch(e){console.warn('Verificação automática dos grupos:',e)}
 
@@ -3413,9 +3466,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{execu
     const submit=form.querySelector('[type="submit"]');
     if(submit){submit.dataset.gpjSubmitting='1';setTimeout(()=>{delete submit.dataset.gpjSubmitting},1800)}
   },true);
-  // If a newer service worker is installed, make the update available after the current page.
+  // Recarrega uma única vez quando a nova versão passa a controlar a página.
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('gpj-v27-reloaded')){sessionStorage.setItem('gpj-v27-reloaded','1');location.reload()}});
+    let gpjReloading=false;
+    const jaControlada=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(jaControlada && !gpjReloading){gpjReloading=true;location.reload();}
+    });
   }
 })();
 </script>
