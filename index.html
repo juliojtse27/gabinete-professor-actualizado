@@ -1445,6 +1445,14 @@ body.dark #view-assistente .gpjAs-src a{color:#7db2ff}
 #view-assistente .gpjAs-chip{border:1px solid var(--line,#dfe8f4);background:transparent;color:var(--blue,#2468f2);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
 body.dark #view-assistente .gpjAs-chip{color:#7db2ff;border-color:#34495d}
 </style>
+
+<style id="gpj-v126-mobile-adjustments">
+/* Ajustes móveis: mantém o botão de acções rápidas afastado da barra inferior e do conteúdo. */
+@media(max-width:650px){
+  #g54Mais{bottom:calc(112px + env(safe-area-inset-bottom))!important;right:14px!important;}
+  .bottom{padding-bottom:calc(9px + env(safe-area-inset-bottom))!important;}
+}
+</style>
 </head><body>
 <div aria-label="Aplicação bloqueada" aria-modal="true" id="h53Lock" role="dialog"><div class="h53-box"><div aria-hidden="true" class="h53-ico">🔒</div><h2>Gabinete bloqueado</h2><p id="h53LockMsg">Introduza o PIN para continuar.</p><input aria-label="PIN" autocomplete="off" id="h53Pin" inputmode="numeric" maxlength="8" placeholder="PIN" type="password"/><button id="h53Ok" type="button">Desbloquear</button><button class="h53-link" id="h53Esqueci" type="button">Esqueci o PIN</button></div></div><script>/* GPJ-FIX: ganchos de cor definidos cedo (o módulo de temas só os redefine mais tarde) */window.gpjCv=window.gpjCv||function(n,d){try{var v=getComputedStyle(document.body||document.documentElement).getPropertyValue(n).trim();return v||d}catch(e){return d}};window.gpjPal=window.gpjPal||function(d){return d.map(function(c,i){return window.gpjCv("--chart-"+(i+1),c)})};</script><script>try{localStorage.removeItem('gpj_v53_pin')}catch(e){}</script>
 <script id="gpj-v48-stub">window.preencherFiltrosRankingInicio=function(){};</script>
