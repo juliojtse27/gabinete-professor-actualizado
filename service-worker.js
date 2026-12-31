@@ -5,7 +5,7 @@
    - Bibliotecas externas (ex.: QRCode no cdnjs): guardadas na 1.ª utilização, servidas da cache depois.
    - APIs (Supabase, OpenAI, Anthropic, Workers, WhatsApp) e pedidos não-GET: nunca passam pela cache.
    Para forçar actualização em todos os telemóveis, altere VERSAO. */
-const VERSAO = 'gpj-v126';
+const VERSAO = 'gpj-v127';
 const CACHE_APP = VERSAO + '-app';
 const CACHE_EXT = VERSAO + '-ext';
 const CASCA = [
